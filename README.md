@@ -50,12 +50,27 @@ next to the executable. Environment variables:
 - `PDFIUM_SKIP_DOWNLOAD=1` — use your own PDFium library.
 - `PDFIUM_VERSION=<tag>` — pin a specific release tag.
 
+## Theming
+
+The toolbar has a 💻 / 🌙 / ☀️ switcher for **dark**, **light**, and
+**follow-system** themes; native window decorations follow along too. Markdown
+code blocks switch between a dark and a light syntax theme automatically, and
+the PDF viewer draws white pages on a theme-colored canvas.
+
+Settings (theme preference, syntax themes) are persisted to `app.ron` in the
+OS data directory via eframe's storage:
+
+- Linux: `~/.local/share/simplefileviewer/app.ron`
+- macOS: `~/Library/Application Support/Simple-File-Viewer/app.ron`
+- Windows: `%APPDATA%\Simple File Viewer\data\app.ron`
+
 ## Roadmap
 
 - [ ] Math (LaTeX) rendering in Markdown
 - [ ] PDF text search & text selection
 - [ ] Tabs / recent files
-- [ ] Configuration (theme, scroll units)
+- [x] Theme configuration (dark / light / system, persisted)
+- [ ] More settings (scroll units, …)
 
 ## Status
 
@@ -66,4 +81,5 @@ next to the executable. Environment variables:
 - [x] Markdown pipeline (pulldown-cmark + egui_commonmark viewport cache)
 - [x] Controls (Ctrl+wheel zoom, PgUp/PgDn, fit width)
 - [x] Performance guards (bounded uploads/inflight, byte-budget cache)
+- [x] Theme system (dark/light/system switch + persisted settings)
 - [x] CI (Windows / macOS / Linux)

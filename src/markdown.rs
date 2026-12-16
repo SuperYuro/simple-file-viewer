@@ -6,6 +6,7 @@ use std::path::Path;
 
 use egui_commonmark::{CommonMarkCache, CommonMarkScrollOptions, CommonMarkViewer};
 
+use crate::settings::Settings;
 use crate::viewer::{Viewer, ViewerAction};
 
 /// Documents below this many characters skip viewport caching (simpler path,
@@ -16,10 +17,13 @@ pub struct MarkdownViewer {
     label: String,
     source: String,
     cache: CommonMarkCache,
+    /// Syntect theme for fenced code blocks (dark/light mode).
+    syntax_theme_dark: String,
+    syntax_theme_light: String,
 }
 
 impl MarkdownViewer {
-    pub fn open(path: &Path) -> Result<Self, String> {
+    pub fn open(path: &Path, settings: &Settings) -> Result<Self, String> {
         let source = std::fs::read_to_string(path)
             .map_err(|err| format!("Failed to read {}: {err}", path.display()))?;
 
@@ -32,6 +36,8 @@ impl MarkdownViewer {
             label,
             source,
             cache: CommonMarkCache::default(),
+            syntax_theme_dark: settings.syntax_theme_dark.clone(),
+            syntax_theme_light: settings.syntax_theme_light.clone(),
         })
     }
 }
@@ -41,13 +47,18 @@ impl Viewer for MarkdownViewer {
         let scroll_options = CommonMarkScrollOptions::default()
             .viewport_cache(self.source.len() >= VIEWPORT_CACHE_THRESHOLD);
 
-        CommonMarkViewer::new().show_scrollable(
-            egui::Id::unique("markdown-document"),
-            ui,
-            &mut self.cache,
-            &scroll_options,
-            &self.source,
-        );
+        // The backend picks between the two syntax themes automatically based
+        // on the active (dark/light) visuals, so code blocks follow the theme.
+        CommonMarkViewer::new()
+            .syntax_theme_dark(self.syntax_theme_dark.clone())
+            .syntax_theme_light(self.syntax_theme_light.clone())
+            .show_scrollable(
+                egui::Id::unique("markdown-document"),
+                ui,
+                &mut self.cache,
+                &scroll_options,
+                &self.source,
+            );
     }
 
     fn action(&mut self, _action: ViewerAction) {

@@ -437,7 +437,13 @@ impl Viewer for PdfViewer {
         let cache = &mut self.cache;
         let mut visible_pages: Vec<usize> = Vec::new();
 
-        let output = scroll_area.show(ui, |ui| {
+        // Canvas behind the pages, so white pages stand out in both themes.
+        let canvas = egui::Frame::new().fill(ui.visuals().extreme_bg_color);
+        // Placeholder page outline, derived from the active theme.
+        let placeholder_stroke = ui.visuals().widgets.noninteractive.bg_stroke.color;
+
+        let output = canvas
+            .show(ui, |ui| scroll_area.show(ui, |ui| {
             let content_width = ui.max_rect().width() - 1.0;
             let origin = ui.cursor().min;
             let viewport_rect = ui.clip_rect();
@@ -477,11 +483,13 @@ impl Viewer for PdfViewer {
                             );
                         }
                         None => {
+                            // Pages are always "paper white"; only the outline
+                            // follows the theme.
                             painter.rect_filled(rect, 0.0, Color32::WHITE);
                             painter.rect_stroke(
                                 rect,
                                 0.0,
-                                Stroke::new(1.0, Color32::from_gray(200)),
+                                Stroke::new(1.0, placeholder_stroke),
                                 egui::StrokeKind::Middle,
                             );
                             painter.text(
@@ -497,7 +505,8 @@ impl Viewer for PdfViewer {
 
                 y += page_h + PAGE_GAP;
             }
-        });
+            }))
+            .inner;
 
         // Track scroll state.
         self.offset_y = output.state.clamped_offset().y;

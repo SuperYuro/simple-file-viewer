@@ -1,5 +1,7 @@
 mod markdown;
 mod pdf;
+mod settings;
+mod theme;
 mod viewer;
 
 use std::path::PathBuf;
@@ -24,7 +26,15 @@ fn main() -> eframe::Result {
         APP_NAME,
         options,
         Box::new(move |cc| {
-            let mut app = App::default();
+            let settings = settings::Settings::load(cc.storage);
+            theme::apply(&cc.egui_ctx, &settings);
+
+            let mut app = App {
+                document: None,
+                status: None,
+                window_title: String::new(),
+                settings,
+            };
             if let Some(path) = initial_file {
                 app.open(&cc.egui_ctx, path);
             }
@@ -33,16 +43,19 @@ fn main() -> eframe::Result {
     )
 }
 
-#[derive(Default)]
 struct App {
     document: Option<Document>,
     status: Option<String>,
     window_title: String,
+    settings: settings::Settings,
 }
 
 impl App {
     fn open(&mut self, ctx: &egui::Context, path: PathBuf) {
-        match Document::open(ctx, &path) {
+        // Clone so the borrow checker is happy: `Document::open` needs the
+        // settings while `self` is mutably borrowed to store the result.
+        let settings = self.settings.clone();
+        match Document::open(ctx, &path, &settings) {
             Ok(document) => {
                 self.document = Some(document);
                 self.status = None;
@@ -127,6 +140,13 @@ impl eframe::App for App {
             self.dispatch(&ctx, action);
         }
 
+        // Keep persisted settings in sync with the theme buttons below (they
+        // write directly to the egui context options).
+        let theme_preference = ctx.options(|options| options.theme_preference);
+        if theme_preference != self.settings.theme_preference {
+            self.settings.theme_preference = theme_preference;
+        }
+
         // Toolbar.
         let mut clicked = Vec::new();
         egui::Panel::top("toolbar").show(ui, |ui| {
@@ -138,6 +158,9 @@ impl eframe::App for App {
                 if let Some(document) = &mut self.document {
                     clicked.extend(document.toolbar(ui));
                 }
+                ui.separator();
+                // 💻 / 🌙 / ☀️ theme preference switcher.
+                egui::global_theme_preference_buttons(ui);
             });
         });
         for action in clicked {
@@ -147,7 +170,7 @@ impl eframe::App for App {
         // Status messages (errors opening files).
         if let Some(message) = &self.status {
             egui::Panel::bottom("status").show(ui, |ui| {
-                ui.colored_label(egui::Color32::LIGHT_RED, message);
+                ui.colored_label(ui.visuals().error_fg_color, message);
             });
         }
 
@@ -166,5 +189,9 @@ impl eframe::App for App {
             self.window_title = title.clone();
             ctx.send_viewport_cmd(egui::ViewportCommand::Title(title));
         }
+    }
+
+    fn save(&mut self, storage: &mut dyn eframe::Storage) {
+        self.settings.save(storage);
     }
 }

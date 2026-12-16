@@ -5,6 +5,7 @@ use std::path::Path;
 
 use crate::markdown::MarkdownViewer;
 use crate::pdf::PdfViewer;
+use crate::settings::Settings;
 
 /// Actions dispatched from the toolbar and keyboard shortcuts.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -50,7 +51,7 @@ pub enum Document {
 
 impl Document {
     /// Open a file, choosing the viewer by extension.
-    pub fn open(ctx: &egui::Context, path: &Path) -> Result<Self, String> {
+    pub fn open(ctx: &egui::Context, path: &Path, settings: &Settings) -> Result<Self, String> {
         let extension = path
             .extension()
             .and_then(|ext| ext.to_str())
@@ -59,7 +60,9 @@ impl Document {
 
         match extension.as_str() {
             "pdf" => Ok(Self::Pdf(PdfViewer::open(ctx, path)?)),
-            "md" | "markdown" | "mdown" | "mdtxt" => Ok(Self::Markdown(MarkdownViewer::open(path)?)),
+            "md" | "markdown" | "mdown" | "mdtxt" => Ok(Self::Markdown(MarkdownViewer::open(
+                path, settings,
+            )?)),
             other => Err(format!(
                 "Unsupported file type: .{other} — supported extensions are .pdf, .md, .markdown"
             )),
