@@ -114,7 +114,11 @@ jobs:
           Copy-Item "target\${{ matrix.target }}\release\simple-file-viewer.exe" $staging
           Copy-Item "target\${{ matrix.target }}\release\pdfium.dll" $staging
           $outfile = Join-Path $env:GITHUB_WORKSPACE "dist\SimpleFileViewer_${env:VERSION}_x64-setup.exe"
-          makensis "-DAPP_VERSION=$env:VERSION" "-DAPP_DIR=$staging" "-DOUTFILE=$outfile" "installer\nsis\setup.nsi"
+          # choco's PATH update does not reach the current pwsh session, so use
+          # the install location directly (fall back to PATH if present).
+          $makensis = "C:\Program Files (x86)\NSIS\makensis.exe"
+          if (-not (Test-Path $makensis)) { $makensis = "makensis" }
+          & $makensis "-DAPP_VERSION=$env:VERSION" "-DAPP_DIR=$staging" "-DOUTFILE=$outfile" "installer\nsis\setup.nsi"
 
       - name: Package Linux (AppImage)
         if: matrix.kind == 'appimage'
