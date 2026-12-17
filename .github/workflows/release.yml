@@ -27,30 +27,30 @@ jobs:
       matrix:
         include:
           - os: ubuntu-latest
-            target: x86_64-unknown-linux-gnu
             kind: appimage
+            targets: "x86_64-unknown-linux-gnu"
+            rustup_targets: "x86_64-unknown-linux-gnu"
+          # Both macOS architectures in ONE job: the hosted macOS arm64 pool
+          # is capacity-constrained and two concurrent jobs starve one of them.
           - os: macos-latest
-            target: aarch64-apple-darwin
             kind: dmg
-            arch: aarch64
-          - os: macos-latest
-            target: x86_64-apple-darwin
-            kind: dmg
-            arch: x64
+            targets: "aarch64-apple-darwin x86_64-apple-darwin"
+            rustup_targets: "aarch64-apple-darwin,x86_64-apple-darwin"
           - os: windows-latest
-            target: x86_64-pc-windows-msvc
             kind: nsis
+            targets: "x86_64-pc-windows-msvc"
+            rustup_targets: "x86_64-pc-windows-msvc"
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
 
       - uses: dtolnay/rust-toolchain@stable
         with:
-          targets: ${{ matrix.target }}
+          targets: ${{ matrix.rustup_targets }}
 
       - uses: Swatinem/rust-cache@v2
         with:
-          key: ${{ matrix.target }}
+          key: ${{ matrix.os }}
 
       - name: Resolve version
         run: |
@@ -73,36 +73,49 @@ jobs:
             libwayland-dev \
             pkg-config
 
-      - run: cargo build --release --target ${{ matrix.target }}
-
-      - name: Verify PDFium library was fetched next to the executable
+      - name: Build
         run: |
-          case "${{ matrix.target }}" in
-            *windows*) lib="pdfium.dll" ;;
-            *darwin*) lib="libpdfium.dylib" ;;
-            *) lib="libpdfium.so" ;;
-          esac
-          test -f "target/${{ matrix.target }}/release/$lib" || {
-            echo "::error::target/${{ matrix.target }}/release/$lib not found (build.rs download failed?)"
-            exit 1
-          }
+          for triple in ${{ matrix.targets }}; do
+            cargo build --release --target "$triple"
+          done
 
-      - name: Package macOS (.app bundle + DMG)
+      - name: Verify PDFium libraries were fetched next to the executables
+        run: |
+          for triple in ${{ matrix.targets }}; do
+            case "$triple" in
+              *windows*) lib="pdfium.dll" ;;
+              *darwin*) lib="libpdfium.dylib" ;;
+              *) lib="libpdfium.so" ;;
+            esac
+            test -f "target/$triple/release/$lib" || {
+              echo "::error::target/$triple/release/$lib not found (build.rs download failed?)"
+              exit 1
+            }
+          done
+
+      - name: Package macOS (.app bundles + DMGs)
         if: matrix.kind == 'dmg'
         run: |
           brew install create-dmg
           chmod +x installer/macos/bundle-app.sh
           mkdir -p dist dmg-staging
-          ./installer/macos/bundle-app.sh \
-            --binary "target/${{ matrix.target }}/release/simple-file-viewer" \
-            --dylib "target/${{ matrix.target }}/release/libpdfium.dylib" \
-            --version "$VERSION" \
-            --out "dmg-staging/SimpleFileViewer.app"
-          create-dmg \
-            --volname "Simple File Viewer" \
-            --icon-size 100 \
-            "dist/SimpleFileViewer_${VERSION}_${{ matrix.arch }}.dmg" \
-            dmg-staging
+          for triple in ${{ matrix.targets }}; do
+            case "$triple" in
+              aarch64-apple-darwin) arch=aarch64 ;;
+              x86_64-apple-darwin) arch=x64 ;;
+              *) echo "::error::unexpected macOS target: $triple"; exit 1 ;;
+            esac
+            ./installer/macos/bundle-app.sh \
+              --binary "target/$triple/release/simple-file-viewer" \
+              --dylib "target/$triple/release/libpdfium.dylib" \
+              --version "$VERSION" \
+              --out "dmg-staging/SimpleFileViewer.app"
+            create-dmg \
+              --volname "Simple File Viewer" \
+              --icon-size 100 \
+              "dist/SimpleFileViewer_${VERSION}_${arch}.dmg" \
+              dmg-staging
+          done
 
       - name: Package Windows (NSIS installer)
         if: matrix.kind == 'nsis'
@@ -111,8 +124,8 @@ jobs:
           choco install nsis -y --no-progress
           $staging = Join-Path $env:GITHUB_WORKSPACE "installer\nsis\staging"
           New-Item -ItemType Directory -Force -Path $staging, "dist" | Out-Null
-          Copy-Item "target\${{ matrix.target }}\release\simple-file-viewer.exe" $staging
-          Copy-Item "target\${{ matrix.target }}\release\pdfium.dll" $staging
+          Copy-Item "target\${{ matrix.targets }}\release\simple-file-viewer.exe" $staging
+          Copy-Item "target\${{ matrix.targets }}\release\pdfium.dll" $staging
           $outfile = Join-Path $env:GITHUB_WORKSPACE "dist\SimpleFileViewer_${env:VERSION}_x64-setup.exe"
           # choco's PATH update does not reach the current pwsh session, so use
           # the install location directly (fall back to PATH if present).
@@ -126,8 +139,8 @@ jobs:
           # Assemble the AppDir. libpdfium.so must sit next to the executable
           # because the app dlopen()s it from its own directory at runtime.
           mkdir -p AppDir/usr/bin AppDir/usr/share/applications AppDir/usr/share/icons/hicolor/512x512/apps
-          cp "target/${{ matrix.target }}/release/simple-file-viewer" AppDir/usr/bin/
-          cp "target/${{ matrix.target }}/release/libpdfium.so" AppDir/usr/bin/
+          cp "target/${{ matrix.targets }}/release/simple-file-viewer" AppDir/usr/bin/
+          cp "target/${{ matrix.targets }}/release/libpdfium.so" AppDir/usr/bin/
           cp installer/linux/simple-file-viewer.desktop AppDir/usr/share/applications/
           cp assets/icon.png AppDir/usr/share/icons/hicolor/512x512/apps/simple-file-viewer.png
 
@@ -148,7 +161,7 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: release-${{ matrix.target }}
+          name: release-${{ matrix.os }}
           path: dist/
 
   release:
