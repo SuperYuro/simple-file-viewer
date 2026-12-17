@@ -4,6 +4,7 @@ Performance-first, cross-platform file viewer written in Rust.
 Currently supports **PDF** and **Markdown**; built for Windows, macOS, and Linux.
 
 [![Release](https://img.shields.io/github/v/release/SuperYuro/simple-file-viewer)](https://github.com/SuperYuro/simple-file-viewer/releases)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
 ## Installation
 
@@ -116,3 +117,7 @@ OS data directory via eframe's storage:
 - [x] Theme system (dark/light/system switch + persisted settings)
 - [x] CI (Windows / macOS / Linux)
 - [x] Release distribution (GitHub Releases: DMG / NSIS / AppImage)
+
+## License
+
+This project is licensed under the MIT License — see [LICENSE](LICENSE) for details.
