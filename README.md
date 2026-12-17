@@ -1,7 +1,8 @@
 # Simple File Viewer
 
 Performance-first, cross-platform file viewer written in Rust.
-Currently supports **PDF** and **Markdown**; built for Windows, macOS, and Linux.
+Currently supports **PDF** and **Markdown** (with Mermaid diagrams); built for
+Windows, macOS, and Linux.
 
 [![Release](https://img.shields.io/github/v/release/SuperYuro/simple-file-viewer)](https://github.com/SuperYuro/simple-file-viewer/releases)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
@@ -27,6 +28,7 @@ each release for integrity checks.
 | UI | `eframe` / `egui` (wgpu backend) | GPU-accelerated, single binary, instant startup |
 | PDF | `pdfium-render` (Google's PDFium) | Same engine as Chrome; fast, accurate; no AGPL (unlike MuPDF) |
 | Markdown | `pulldown-cmark` + `egui_commonmark` | Native rendering, no WebView; GFM + syntax highlighting |
+| Mermaid | `mermaid-rs-renderer` + `resvg` | Pure-Rust SVG rendering piped into egui via a custom `mermaid://` texture loader |
 | Highlighting | `syntect` | VS Code-grade code highlighting |
 | File dialog | `rfd` | Native dialogs, tiny footprint |
 
@@ -87,8 +89,9 @@ a release, which is useful for testing the packaging steps.
 
 The toolbar has a 💻 / 🌙 / ☀️ switcher for **dark**, **light**, and
 **follow-system** themes; native window decorations follow along too. Markdown
-code blocks switch between a dark and a light syntax theme automatically, and
-the PDF viewer draws white pages on a theme-colored canvas.
+code blocks switch between a dark and a light syntax theme automatically,
+Mermaid diagrams switch between light and dark diagram palettes, and the PDF
+viewer draws white pages on a theme-colored canvas.
 
 Settings (theme preference, syntax themes) are persisted to `app.ron` in the
 OS data directory via eframe's storage:
@@ -99,6 +102,7 @@ OS data directory via eframe's storage:
 
 ## Roadmap
 
+- [x] Mermaid diagrams in Markdown (pure Rust, no WebView; light/dark palettes)
 - [ ] Math (LaTeX) rendering in Markdown
 - [ ] PDF text search & text selection
 - [ ] Tabs / recent files
@@ -112,6 +116,7 @@ OS data directory via eframe's storage:
 - [x] Viewer abstraction + app shell (drop, open dialog, toolbar)
 - [x] PDF pipeline (worker thread, LRU cache, virtualized list)
 - [x] Markdown pipeline (pulldown-cmark + egui_commonmark viewport cache)
+- [x] Mermaid pipeline (`mermaid://` texture loader → mermaid-rs-renderer → resvg)
 - [x] Controls (Ctrl+wheel zoom, PgUp/PgDn, fit width)
 - [x] Performance guards (bounded uploads/inflight, byte-budget cache)
 - [x] Theme system (dark/light/system switch + persisted settings)

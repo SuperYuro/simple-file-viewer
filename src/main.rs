@@ -1,6 +1,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod markdown;
+mod mermaid;
 mod pdf;
 mod settings;
 mod theme;
@@ -30,6 +31,7 @@ fn main() -> eframe::Result {
         Box::new(move |cc| {
             let settings = settings::Settings::load(cc.storage);
             theme::apply(&cc.egui_ctx, &settings);
+            mermaid::install(&cc.egui_ctx);
 
             let mut app = App {
                 document: None,
