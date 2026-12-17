@@ -3,6 +3,22 @@
 Performance-first, cross-platform file viewer written in Rust.
 Currently supports **PDF** and **Markdown**; built for Windows, macOS, and Linux.
 
+[![Release](https://img.shields.io/github/v/release/SuperYuro/simple-file-viewer)](https://github.com/SuperYuro/simple-file-viewer/releases)
+
+## Installation
+
+Prebuilt installers are attached to every [`v*` tag release](https://github.com/SuperYuro/simple-file-viewer/releases):
+
+| Platform | Asset | Notes |
+|---|---|---|
+| macOS (Apple silicon / Intel) | `SimpleFileViewer_<ver>_<arch>.dmg` | Ad-hoc signed only: right-click → *Open* on first launch to pass Gatekeeper |
+| Windows (x64) | `SimpleFileViewer_<ver>_x64-setup.exe` | Per-user NSIS installer; SmartScreen may warn on unsigned builds |
+| Linux (x86_64) | `SimpleFileViewer-<ver>-x86_64.AppImage` | `chmod +x` then run; on systems without FUSE use `--appimage-extract` |
+
+The PDFium shared library ships inside every package next to the executable,
+so no extra runtime dependency is required. `SHA256SUMS.txt` is attached to
+each release for integrity checks.
+
 ## Tech stack
 
 | Concern | Choice | Why |
@@ -50,6 +66,22 @@ next to the executable. Environment variables:
 - `PDFIUM_SKIP_DOWNLOAD=1` — use your own PDFium library.
 - `PDFIUM_VERSION=<tag>` — pin a specific release tag.
 
+## Releasing
+
+`.github/workflows/release.yml` builds the installers and publishes them to
+GitHub Releases whenever a `v*` tag is pushed (the tag must match the
+`version` in `Cargo.toml`):
+
+```bash
+# bump version in Cargo.toml, then:
+git commit -am "release v0.2.0"
+git tag v0.2.0
+git push && git push origin v0.2.0
+```
+
+A plain `workflow_dispatch` run builds the same artifacts without publishing
+a release, which is useful for testing the packaging steps.
+
 ## Theming
 
 The toolbar has a 💻 / 🌙 / ☀️ switcher for **dark**, **light**, and
@@ -83,3 +115,4 @@ OS data directory via eframe's storage:
 - [x] Performance guards (bounded uploads/inflight, byte-budget cache)
 - [x] Theme system (dark/light/system switch + persisted settings)
 - [x] CI (Windows / macOS / Linux)
+- [x] Release distribution (GitHub Releases: DMG / NSIS / AppImage)

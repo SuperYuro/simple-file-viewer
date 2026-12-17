@@ -1,1 +1,8 @@
 /target
+
+# CI packaging scratch directories (see .github/workflows/release.yml)
+/dist
+/dmg-staging
+/AppDir
+/squashfs-root
+installer/nsis/staging

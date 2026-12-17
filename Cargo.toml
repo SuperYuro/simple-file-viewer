@@ -4,6 +4,12 @@ version = "0.1.0"
 edition = "2021"
 description = "Performance-first, cross-platform file viewer (PDF, Markdown)"
 license = "MIT"
+readme = "README.md"
+authors = ["SuperYuro"]
+repository = "https://github.com/SuperYuro/simple-file-viewer"
+homepage = "https://github.com/SuperYuro/simple-file-viewer"
+keywords = ["viewer", "markdown", "pdfium", "egui"]
+categories = ["gui", "visualization"]
 
 [dependencies]
 crossbeam-channel = "0.5"

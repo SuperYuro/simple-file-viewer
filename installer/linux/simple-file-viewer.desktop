@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Simple File Viewer
+GenericName=File Viewer
+Comment=Performance-first, cross-platform file viewer (PDF, Markdown)
+Exec=simple-file-viewer %F
+Icon=simple-file-viewer
+Terminal=false
+Categories=Graphics;Viewer;
+Keywords=pdf;markdown;viewer;documents;
+StartupWMClass=simple-file-viewer
