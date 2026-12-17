@@ -93,6 +93,27 @@ jobs:
             }
           done
 
+      # Guard against regressions of #![cfg_attr(not(debug_assertions),
+      # windows_subsystem = "windows")]: a console-subsystem exe leaves a
+      # terminal window open behind the GUI when files are opened via
+      # "Open with..." / file associations.
+      - name: Verify Windows binaries use the GUI subsystem
+        if: matrix.os == 'windows-latest'
+        shell: pwsh
+        run: |
+          foreach ($triple in '${{ matrix.targets }}'.Split(' ')) {
+            $exe = "target\$triple\release\simple-file-viewer.exe"
+            $bytes = [System.IO.File]::ReadAllBytes($exe)
+            $peOff = [BitConverter]::ToInt32($bytes, 0x3C)
+            # Subsystem field = PE signature (4) + COFF header (20)
+            # + offset 68 into the optional header. 2 = Windows GUI.
+            $subsystem = [BitConverter]::ToUInt16($bytes, $peOff + 92)
+            if ($subsystem -ne 2) {
+              Write-Error "$exe has subsystem $subsystem (expected 2 = Windows GUI)"
+              exit 1
+            }
+          }
+
       - name: Package macOS (.app bundles + DMGs)
         if: matrix.kind == 'dmg'
         run: |
