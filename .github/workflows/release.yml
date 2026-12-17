@@ -9,6 +9,12 @@ on:
 permissions:
   contents: write
 
+# Windows runners default to pwsh; force bash so the packaging scripts
+# below behave identically on every OS (the NSIS step opts back into pwsh).
+defaults:
+  run:
+    shell: bash
+
 env:
   CARGO_TERM_COLOR: always
   # Pin the PDFium release tag for reproducible builds (see build.rs).
